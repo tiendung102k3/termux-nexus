@@ -1,0 +1,8 @@
+{
+  "id": "process-inspector",
+  "name": "Top Processes",
+  "version": "1.0.0",
+  "description": "Read-only snapshot of top CPU and memory processes.",
+  "capabilities": ["processes.read"],
+  "actions": ["top-processes"]
+}

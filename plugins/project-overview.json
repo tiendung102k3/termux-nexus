@@ -1,0 +1,8 @@
+{
+  "id": "project-overview",
+  "name": "Project Overview",
+  "version": "1.0.0",
+  "description": "List local project workspaces.",
+  "capabilities": ["projects.read"],
+  "actions": ["project-list"]
+}

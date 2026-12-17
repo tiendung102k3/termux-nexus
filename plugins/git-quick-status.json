@@ -1,0 +1,8 @@
+{
+  "id": "git-quick-status",
+  "name": "Git Quick Status",
+  "version": "1.0.0",
+  "description": "Read-only Git status for local workspaces.",
+  "capabilities": ["git.read"],
+  "actions": ["git-status"]
+}

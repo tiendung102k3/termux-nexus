@@ -1,0 +1,8 @@
+{
+  "id": "disk-inspector",
+  "name": "Disk Inspector",
+  "version": "1.0.0",
+  "description": "Read-only storage usage report.",
+  "capabilities": ["system.read"],
+  "actions": ["disk-report"]
+}

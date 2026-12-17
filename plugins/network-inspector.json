@@ -1,0 +1,8 @@
+{
+  "id": "network-inspector",
+  "name": "Network Inspector",
+  "version": "1.0.0",
+  "description": "Read-only network interface counters.",
+  "capabilities": ["network.read"],
+  "actions": ["network-report"]
+}

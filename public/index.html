@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090d16">
+  <title>NEXUS ULTIMATE 4.1</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/vendor/xterm/xterm.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">N</div>
+      <div>
+        <b>NEXUS ULTIMATE</b>
+        <small>ANDROID CONTROL PLANE · 4.1</small>
+      </div>
+    </div>
+
+    <div class="nav-label">DEVELOPMENT</div>
+    <nav id="nav">
+      <button class="nav active" data-page="overview">◈ <span>Overview</span></button>
+      <button class="nav" data-page="terminal">⌘ <span>PTY Terminal</span></button>
+      <button class="nav" data-page="editor">▤ <span>Code Studio</span></button>
+      <button class="nav" data-page="projects">◇ <span>Projects</span></button>
+      <button class="nav" data-page="git">⑂ <span>Git Studio</span></button>
+
+      <div class="nav-label">FILES &amp; MEDIA</div>
+      <button class="nav" data-page="files">▧ <span>File Manager</span></button>
+      <button class="nav" data-page="media">▣ <span>Media Studio</span></button>
+      <button class="nav" data-page="archives">▦ <span>Archive Manager</span></button>
+
+      <div class="nav-label">SYSTEM</div>
+      <button class="nav" data-page="monitor">⌁ <span>System Monitor</span></button>
+      <button class="nav" data-page="scheduler">⏱ <span>Scheduler</span></button>
+      <button class="nav" data-page="packages">⬡ <span>Packages</span></button>
+      <button class="nav" data-page="services">◉ <span>Services</span></button>
+      <button class="nav" data-page="backups">⤓ <span>Backup &amp; Restore</span></button>
+      <button class="nav" data-page="plugins">✣ <span>Plugin Center</span></button>
+      <button class="nav" data-page="logs">≋ <span>Activity Logs</span></button>
+    </nav>
+
+    <div class="side-bottom">
+      <i></i>
+      <div>
+        <b id="modeLabel">LOCAL INSTANCE</b>
+        <small>Android · Offline PWA · Private</small>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button id="menu" class="icon-btn" aria-label="Toggle menu">☰</button>
+      <div>
+        <div class="crumb">NEXUS <span>/</span> <b id="pageName">Overview</b></div>
+        <small id="clock" class="muted">Connecting…</small>
+      </div>
+      <div class="top-right">
+        <button id="quickOpenBtn" class="btn small-btn" title="Quick Open File (Ctrl+P)">Ctrl+P</button>
+        <button id="wakeBtn" class="btn small-btn hidden" title="Toggle Termux Wake Lock">Wake: OFF</button>
+        <button id="clipBtn" class="btn small-btn hidden" title="Termux Clipboard Sync">Clip</button>
+        <span class="online"><i></i> <span id="netBadge">LOCAL</span></span>
+        <button id="lockBtn" class="btn small-btn" title="Lock session">Lock</button>
+        <span class="avatar">NX</span>
+      </div>
+    </header>
+
+    <section id="content" class="content">
+      <div class="loading">Initializing NEXUS ULTIMATE…</div>
+    </section>
+
+    <footer>
+      NEXUS ULTIMATE 4.1 <span>•</span> OFFLINE MONACO &amp; XTERM · PERSISTENT PTY · SQLITE · SSE
+    </footer>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <div id="auth" class="auth">
+    <div class="auth-card">
+      <div class="logo big">N</div>
+      <div class="eyebrow">SECURE SESSION AUTH</div>
+      <h2>Welcome to Nexus.</h2>
+      <p>Nhập Access Token được in trong Termux khi khởi động để cấp phiên HttpOnly bảo mật.</p>
+      <input id="token" type="password" class="input" placeholder="Access token" autocomplete="off">
+      <button id="connect" class="primary wide">Unlock workspace ↗</button>
+      <small>Bảo vệ chống dò token (khóa 5 phút sau 5 lần sai). Phiên hết hạn sau 12 giờ.</small>
+    </div>
+  </div>
+
+  <div id="modal" class="modal" hidden>
+    <div class="modal-card">
+      <button class="modal-close" id="modalClose" aria-label="Close modal">×</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <div id="dialog" class="modal dialog-layer" hidden>
+    <div class="modal-card dialog-card">
+      <h3 id="dlgTitle" style="font-size:16px;margin-bottom:8px">Confirm</h3>
+      <p id="dlgMessage" class="small" style="margin-bottom:14px"></p>
+      <div id="dlgInputWrap" class="field hidden" style="margin-bottom:14px">
+        <label id="dlgLabel">Value</label>
+        <input id="dlgInput" class="input" autocomplete="off">
+      </div>
+      <div class="row" style="justify-content:flex-end">
+        <button id="dlgCancel" class="btn">Cancel</button>
+        <button id="dlgOk" class="primary">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/vendor/xterm/xterm.js"></script>
+  <script src="/vendor/xterm/addon-fit.js"></script>
+  <script src="/app.js" defer></script>
+</body>
+</html>
