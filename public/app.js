@@ -503,36 +503,83 @@ async function ensureXtermLoaded() {
   }
 }
 
+function configureMonacoWorkers(absBase) {
+  const baseUrl = absBase.replace(/\/+$/, '') + '/';
+  window.MonacoEnvironment = {
+    getWorkerUrl() {
+      const code = `self.MonacoEnvironment = { baseUrl: ${JSON.stringify(baseUrl)} }; importScripts(${JSON.stringify(baseUrl + 'base/worker/workerMain.js')});`;
+      return URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+    },
+  };
+}
+
 function ensureMonacoLoaded(onReady, onFail) {
-  if (window.monaco) {
+  if (window.monaco?.editor) {
     onReady();
     return;
   }
 
-  const initRequireFromBase = (vsBase, sourceLabel) => {
-    state.editorSource = sourceLabel;
-    require.config({ paths: { vs: vsBase } });
-    require(['vs/editor/editor.main'], onReady, onFail);
+  let settled = false;
+  const finishOk = () => {
+    if (settled) return;
+    settled = true;
+    onReady();
+  };
+  const finishErr = (err) => {
+    if (settled) return;
+    settled = true;
+    onFail(err);
   };
 
+  const loadFromBase = (vsBase, sourceLabel, fallbackFn) => {
+    const absBase = vsBase.startsWith('http') ? vsBase : `${location.origin}${vsBase}`;
+    state.editorSource = sourceLabel;
+    state._monacoVsBase = absBase;
+    configureMonacoWorkers(absBase);
+    try {
+      require.config({ paths: { vs: absBase } });
+      require(
+        ['vs/editor/editor.main'],
+        () => {
+          if (window.monaco?.editor) finishOk();
+          else if (fallbackFn) fallbackFn();
+          else finishErr(new Error('Monaco namespace missing'));
+        },
+        (err) => {
+          if (fallbackFn) fallbackFn(err);
+          else finishErr(err);
+        }
+      );
+    } catch (err) {
+      if (fallbackFn) fallbackFn(err);
+      else finishErr(err);
+    }
+  };
+
+  const cdnBase = 'https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs';
+
   if (window.require) {
-    initRequireFromBase(state._monacoVsBase || '/vendor/monaco/vs', state.editorSource);
+    const prevBase = state._monacoVsBase || '/vendor/monaco/vs';
+    const isLocal = !prevBase.startsWith('https://');
+    loadFromBase(
+      prevBase,
+      isLocal ? 'Offline Local Monaco' : 'CDN Monaco',
+      isLocal ? () => loadFromBase(cdnBase, 'CDN Monaco', null) : null
+    );
     return;
   }
 
   // Try local offline vendor bundle first, then fallback to jsDelivr CDN
   loadScript('/vendor/monaco/vs/loader.js')
     .then(() => {
-      state._monacoVsBase = '/vendor/monaco/vs';
-      initRequireFromBase('/vendor/monaco/vs', 'Offline Local Monaco');
+      loadFromBase('/vendor/monaco/vs', 'Offline Local Monaco', () => {
+        loadFromBase(cdnBase, 'CDN Monaco', null);
+      });
     })
     .catch(() => {
-      loadScript('https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js')
-        .then(() => {
-          state._monacoVsBase = 'https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs';
-          initRequireFromBase(state._monacoVsBase, 'CDN Monaco');
-        })
-        .catch(onFail);
+      loadScript(`${cdnBase}/loader.js`)
+        .then(() => loadFromBase(cdnBase, 'CDN Monaco', null))
+        .catch(finishErr);
     });
 }
 
@@ -1320,6 +1367,10 @@ async function loadEditorTree(dir) {
       };
     });
   } catch (err) {
+    if (dir !== '~') {
+      state.editorTreePath = '~';
+      return loadEditorTree('~');
+    }
     listEl.innerHTML = `<div class="small red">${esc(err.message)}</div>`;
   }
 }
@@ -1359,7 +1410,7 @@ function switchEditorTab(filePath) {
   state.activeEditorPath = target.path;
   if ($('#editPath')) $('#editPath').value = target.path;
 
-  if (state.editor) {
+  if (state.editor && state.editor.getModel()) {
     const ext = target.path.split('.').pop().toLowerCase();
     monaco.editor.setModelLanguage(state.editor.getModel(), LANG_MAP[ext] || 'plaintext');
     state.editor.setValue(target.text);
@@ -1499,50 +1550,63 @@ function mountFallbackEditor() {
 
 function loadMonaco() {
   if (state.editor || state.editorLoading) return;
+  const host = $('#monaco');
+  if (!host) return;
+  host.innerHTML = '<div class="loading">Loading Monaco Editor…</div>';
   state.editorLoading = true;
   ensureMonacoLoaded(
     () => {
       state.editorLoading = false;
-      if (!$('#monaco') || state.editor) return;
-      state.editor = monaco.editor.create($('#monaco'), {
-        value: '// Open a file from the left tree or press Ctrl+P to Quick Open.\n',
-        language: 'javascript',
-        theme: 'vs-dark',
-        automaticLayout: true,
-        minimap: { enabled: false },
-        wordWrap: state.editorWordWrap ? 'on' : 'off',
-        fontSize: 12,
-        scrollBeyondLastLine: false,
-      });
-      state.editorReady = true;
-      if ($('#editorState')) $('#editorState').textContent = state.editorSource;
+      const mountEl = $('#monaco');
+      if (!mountEl || state.editor) return;
+      try {
+        mountEl.innerHTML = '';
+        state.editor = monaco.editor.create(mountEl, {
+          value: '// Open a file from the left tree or press Ctrl+P to Quick Open.\n',
+          language: 'javascript',
+          theme: 'vs-dark',
+          automaticLayout: true,
+          minimap: { enabled: false },
+          wordWrap: state.editorWordWrap ? 'on' : 'off',
+          fontSize: 12,
+          scrollBeyondLastLine: false,
+        });
+        state.editorReady = true;
+        if ($('#editorState')) $('#editorState').textContent = state.editorSource;
 
-      state.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, saveActiveEditorFile);
-      state.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyP, openQuickOpenModal);
+        state.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, saveActiveEditorFile);
+        state.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyP, openQuickOpenModal);
 
-      state.editor.onDidChangeModelContent(() => {
-        const tab = state.editorTabs.find((t) => t.path === state.activeEditorPath);
-        if (tab && state.editor) {
-          tab.text = state.editor.getValue();
-          const dirty = tab.text !== tab.savedText;
-          if (dirty !== tab.dirty) {
-            tab.dirty = dirty;
-            renderEditorTabsBar();
+        state.editor.onDidChangeModelContent(() => {
+          const tab = state.editorTabs.find((t) => t.path === state.activeEditorPath);
+          if (tab && state.editor) {
+            tab.text = state.editor.getValue();
+            const dirty = tab.text !== tab.savedText;
+            if (dirty !== tab.dirty) {
+              tab.dirty = dirty;
+              renderEditorTabsBar();
+            }
           }
-        }
-      });
+        });
 
-      if (state.pendingOpenPath) {
-        const p = state.pendingOpenPath;
-        state.pendingOpenPath = null;
-        openPathInEditor(p);
-      } else if (state.activeEditorPath) {
-        switchEditorTab(state.activeEditorPath);
+        if (state.pendingOpenPath) {
+          const p = state.pendingOpenPath;
+          state.pendingOpenPath = null;
+          openPathInEditor(p);
+        } else if (state.activeEditorPath) {
+          switchEditorTab(state.activeEditorPath);
+        }
+      } catch (err) {
+        state.editor = null;
+        mountFallbackEditor();
+        if ($('#editorState')) $('#editorState').textContent = 'Fallback Editor';
+        toast(`Monaco init fallback: ${err.message}`);
       }
     },
     () => {
       state.editorLoading = false;
       mountFallbackEditor();
+      if ($('#editorState')) $('#editorState').textContent = 'Fallback Editor';
       toast('Monaco unavailable — using fallback editor');
     }
   );

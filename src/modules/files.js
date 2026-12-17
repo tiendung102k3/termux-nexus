@@ -7,6 +7,9 @@ const SKIP_SEARCH_DIRS = new Set(['.git', 'node_modules', '__pycache__', '.next'
 
 export function listFiles(input = '~') {
   const dir = safePath(input);
+  if (dir === path.join(HOME, 'projects') && !fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  }
   const st = fs.statSync(dir);
   if (!st.isDirectory()) throw new Error('Not a directory');
 

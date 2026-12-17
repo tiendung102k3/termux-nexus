@@ -1,6 +1,6 @@
 {
   "name": "nexus-ultimate-termux",
-  "version": "4.1.0",
+  "version": "4.1.1",
   "private": true,
   "type": "module",
   "description": "Local-first Android Termux development and system control center",

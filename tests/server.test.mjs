@@ -29,7 +29,7 @@ test('HTTP API health, auth, metrics, ports, raw upload, and batch file lifecycl
   await withServer(async ({ baseUrl }) => {
     const health = await fetch(`${baseUrl}/api/health`).then((r) => r.json());
     assert.equal(health.ok, true);
-    assert.equal(health.version, '4.1.0');
+    assert.equal(health.version, '4.1.1');
 
     const unauth = await fetch(`${baseUrl}/api/metrics`);
     assert.equal(unauth.status, 401);
@@ -55,6 +55,17 @@ test('HTTP API health, auth, metrics, ports, raw upload, and batch file lifecycl
         headers,
         body: JSON.stringify({ path: moveDir }),
       }).then((r) => assert.equal(r.status, 200));
+
+      // Ensure ~/projects directory is auto-created and listable for Code Studio Explorer
+      const projFiles = await fetch(`${baseUrl}/api/files?path=${encodeURIComponent('~/projects')}`, {
+        headers,
+      }).then((r) => r.json());
+      assert.ok(Array.isArray(projFiles.items));
+
+      // Verify Monaco vendor assets are served cleanly when present
+      const loaderCheck = await fetch(`${baseUrl}/vendor/monaco/vs/loader.js`);
+      assert.equal(loaderCheck.status, 200);
+      assert.match(loaderCheck.headers.get('content-type') || '', /javascript/);
 
       // Raw binary stream upload
       const rawBody = Buffer.from('nexus-raw-stream-payload');

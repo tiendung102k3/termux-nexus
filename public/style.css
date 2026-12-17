@@ -364,6 +364,7 @@ h3 { font-size: 13px; margin: 0 0 12px; }
 .extra-key.active { border-color: var(--cyan); background: #1b3d4f; color: var(--cyan); }
 
 .studio-shell { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 14px; }
+.studio-shell > div { min-width: 0; }
 .tree-panel {
   background: #0f1726;
   border: 1px solid var(--line);

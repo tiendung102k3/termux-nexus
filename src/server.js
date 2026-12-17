@@ -36,7 +36,7 @@ import {
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.resolve(ROOT, '../public');
-const APP_VERSION = '4.1.0';
+const APP_VERSION = '4.1.1';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -69,6 +69,7 @@ const CSP = [
 
 export function createNexusServer(overrides = {}) {
   const cfg = { ...getConfig(), ...overrides };
+  projects.ensureProjects();
   const auth = createAuthManager();
   const buckets = new Map();
   const logs = [];
